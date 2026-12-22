@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Xarajatlar kuzatuvchisi</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+  <style>
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #94a3b8aa; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-100 dark:bg-slate-900 min-h-screen text-slate-800 dark:text-slate-100 transition-colors duration-700">
+
+  <div class="max-w-6xl mx-auto p-4 md:p-8">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div class="flex items-center gap-3">
+        <span class="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow">
+          <span id="logoIcon" class="w-6 h-6 block"></span>
+        </span>
+        <div>
+          <h1 class="text-2xl font-bold">Xarajatlar kuzatuvchisi</h1>
+          <p class="text-sm text-slate-500 dark:text-slate-400">Pulingizni nazorat qiling</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <!-- Oy navigatsiyasi -->
+        <div id="monthNav" class="flex items-center gap-1 bg-white dark:bg-slate-800 rounded-xl shadow px-1 py-1">
+          <button id="prevMonth" class="w-8 h-8 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><span class="block w-full h-full" data-icon="left"></span></button>
+          <span id="monthLabel" class="px-2 min-w-[9rem] text-center text-sm font-semibold"></span>
+          <button id="nextMonth" class="w-8 h-8 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><span class="block w-full h-full" data-icon="right"></span></button>
+        </div>
+        <button id="themeBtn" title="Temani almashtirish"
+          class="w-11 h-11 rounded-xl bg-white dark:bg-slate-800 shadow hover:shadow-md transition flex items-center justify-center">
+          <span id="themeIcon" class="w-5 h-5 block"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="flex gap-2 mb-6 overflow-x-auto scrollbar-thin pb-1">
+      <button data-view="dashboard" class="tabBtn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
+        <span class="w-4 h-4 block" data-icon="home"></span> Boshqaruv paneli
+      </button>
+      <button data-view="transactions" class="tabBtn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
+        <span class="w-4 h-4 block" data-icon="list"></span> Yozuvlar
+      </button>
+      <button data-view="budget" class="tabBtn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
+        <span class="w-4 h-4 block" data-icon="pie"></span> Byudjet
+      </button>
+      <button data-view="goals" class="tabBtn flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium whitespace-nowrap transition">
+        <span class="w-4 h-4 block" data-icon="target"></span> Maqsadlar
+      </button>
+    </nav>
+
+    <!-- ============ DASHBOARD ============ -->
+    <section id="view-dashboard" class="space-y-6">
+      <div id="dashCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-2 rounded-2xl bg-white dark:bg-slate-800 p-5 shadow">
+          <div class="flex items-center justify-between mb-4">
+            <h2 class="font-semibold">So'nggi 6 oy</h2>
+            <div class="flex items-center gap-3 text-xs text-slate-500 dark:text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span>Daromad</span>
+              <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span>Xarajat</span>
+            </div>
+          </div>
+          <div id="chart" class="w-full"></div>
+        </div>
+
+        <div class="rounded-2xl bg-white dark:bg-slate-800 p-5 shadow">
+          <h2 class="font-semibold mb-4">Tanlangan oy xarajatlari</h2>
+          <div id="catBreakdown" class="space-y-3"></div>
+        </div>
+      </div>
+
+      <div class="rounded-2xl bg-white dark:bg-slate-800 p-5 shadow">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-semibold">So'nggi yozuvlar</h2>
+          <button data-goto="transactions" class="text-sm text-indigo-500 hover:underline">Hammasini ko'rish</button>
+        </div>
+        <ul id="recent" class="divide-y divide-slate-100 dark:divide-slate-700"></ul>
+      </div>
+    </section>
+
+    <!-- ============ TRANSACTIONS ============ -->
+    <section id="view-transactions" class="hidden space-y-4">
+      <div class="rounded-2xl bg-white dark:bg-slate-800 p-4 shadow flex flex-wrap gap-3 items-center">
+        <div class="relative flex-1 min-w-[200px]">
+          <span class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 block" data-icon="search"></span>
+          <input id="search" type="text" placeholder="Qidirish..."
+            class="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <select id="typeFilter" class="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm">
+          <option value="all">Barchasi</option>
+          <option value="income">Daromad</option>
+          <option value="expense">Xarajat</option>
+        </select>
+        <select id="catFilter" class="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2 text-sm"></select>
+        <button id="exportBtn" class="flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-600 text-sm hover:bg-slate-50 dark:hover:bg-slate-700">
+          <span class="w-4 h-4 block" data-icon="download"></span> CSV
+        </button>
+        <button id="addBtn" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow transition active:scale-95">
+          <span class="w-4 h-4 block" data-icon="plus"></span> Yangi yozuv
+        </button>
+      </div>
+
+      <p id="txCount" class="text-sm text-slate-500 dark:text-slate-400"></p>
+      <ul id="txList" class="space-y-2"></ul>
+      <p id="txEmpty" class="text-center text-slate-400 py-10 hidden">Yozuvlar topilmadi</p>
+    </section>
+
+    <!-- ============ BUDGET ============ -->
+    <section id="view-budget" class="hidden">
+      <div class="rounded-2xl bg-white dark:bg-slate-800 p-5 shadow">
+        <h2 class="font-semibold">Oylik byudjet</h2>
+        <p class="text-sm text-slate-500 dark:text-slate-400 mb-5">Har bir kategoriya uchun oylik limit belgilang. Limitga yaqinlashganda ogohlantiriladi.</p>
+        <div id="budgetRows" class="space-y-5"></div>
+      </div>
+    </section>
+
+    <!-- ============ GOALS ============ -->
+    <section id="view-goals" class="hidden space-y-6">
+      <form id="goalForm" class="rounded-2xl bg-white dark:bg-slate-800 p-5 shadow flex flex-wrap gap-3 items-end">
+        <div class="flex-1 min-w-[180px]">
+          <label class="block text-sm mb-1">Maqsad nomi</label>
+          <input id="goalName" type="text" maxlength="40" placeholder="Masalan: Yangi telefon"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div class="w-48">
+          <label class="block text-sm mb-1">Maqsad summasi</label>
+          <input id="goalTarget" type="number" min="1" placeholder="3000000"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <button type="submit" class="flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">
+          <span class="w-4 h-4 block" data-icon="plus"></span> Maqsad qo'shish
+        </button>
+      </form>
+      <p id="goalError" class="text-sm text-rose-500 hidden">Nom va summani to'g'ri kiriting.</p>
+      <div id="goalList" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      <p id="goalEmpty" class="text-center text-slate-400 py-10 hidden">Hozircha maqsadlar yo'q</p>
+    </section>
+  </div>
+
+  <!-- ============ MODAL (yozuv qo'shish / tahrirlash) ============ -->
+  <div id="modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-800 p-6 shadow-xl">
+      <div class="flex items-center justify-between mb-4">
+        <h3 id="modalTitle" class="text-lg font-semibold">Yangi yozuv</h3>
+        <button id="modalClose" class="w-8 h-8 p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-700"><span class="block w-full h-full" data-icon="close"></span></button>
+      </div>
+      <form id="txForm" class="space-y-4">
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-slate-100 dark:bg-slate-700">
+          <label class="cursor-pointer">
+            <input type="radio" name="type" value="expense" class="peer hidden" checked />
+            <div class="text-center py-2 rounded-lg text-sm font-medium peer-checked:bg-rose-500 peer-checked:text-white transition">Xarajat</div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="type" value="income" class="peer hidden" />
+            <div class="text-center py-2 rounded-lg text-sm font-medium peer-checked:bg-emerald-500 peer-checked:text-white transition">Daromad</div>
+          </label>
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Summa (so'm)</label>
+          <input id="amount" type="number" min="1" step="1" placeholder="50000"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Kategoriya</label>
+          <select id="category" class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 py-2"></select>
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Izoh</label>
+          <input id="desc" type="text" maxlength="60" placeholder="Masalan: Bozorlik"
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-sm mb-1">Sana</label>
+          <input id="date" type="date" required
+            class="w-full rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+        </div>
+        <p id="formError" class="text-sm text-rose-500 hidden">Summa musbat son bo'lishi kerak.</p>
+        <div class="flex gap-2 pt-2">
+          <button type="button" id="modalCancel" class="flex-1 py-2.5 rounded-xl border border-slate-300 dark:border-slate-600 font-medium">Bekor qilish</button>
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow active:scale-95 transition">Saqlash</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ============ TOAST ============ -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 translate-y-20 opacity-0 transition-all duration-300 z-50">
+    <div class="flex items-center gap-4 rounded-xl bg-slate-800 dark:bg-slate-100 text-white dark:text-slate-800 px-4 py-3 shadow-lg">
+      <span id="toastMsg" class="text-sm"></span>
+      <button id="toastAction" class="text-sm font-semibold text-indigo-300 dark:text-indigo-600 hidden"></button>
+    </div>
+  </div>
+
+  <script>
+    // ================= SOZLAMALAR =================
+    const CATEGORIES = ["Maosh", "Oziq-ovqat", "Transport", "Uy-joy", "Kiyim", "Ko'ngilochar", "Salomatlik", "Ta'lim", "Boshqa"];
+    const EXPENSE_CATS = CATEGORIES.filter(c => c !== "Maosh");
+    const COLORS = ["bg-indigo-500", "bg-sky-500", "bg-amber-500", "bg-pink-500", "bg-violet-500", "bg-teal-500", "bg-orange-500", "bg-lime-500", "bg-slate-500"];
+    const MONTHS = ["Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun", "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr"];
+    const MONTHS_SHORT = ["Yan", "Fev", "Mar", "Apr", "May", "Iyn", "Iyl", "Avg", "Sen", "Okt", "Noy", "Dek"];
+    const SALARY = { amount: 5000000, startMonth: "2026-12", desc: "Oylik maosh" };
+    const NIGHT_START = 18; // 18:00 dan keyin tun
+    const NIGHT_END = 6;    // 06:00 gacha tun
+
+    // ================= IKONKALAR (SVG) =================
+    const svg = (p) => `<svg class="w-full h-full" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+    const ICONS = {
+      wallet:  svg(`<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/><path d="M16 14.5h.01"/>`),
+      sun:     svg(`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>`),
+      moon:    svg(`<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>`),
+      income:  svg(`<path d="M12 5v14M19 12l-7 7-7-7"/>`),
+      expense: svg(`<path d="M12 19V5M5 12l7-7 7 7"/>`),
+      trash:   svg(`<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>`),
+      edit:    svg(`<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>`),
+      home:    svg(`<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/>`),
+      list:    svg(`<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>`),
+      pie:     svg(`<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>`),
+      target:  svg(`<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>`),
+      plus:    svg(`<path d="M12 5v14M5 12h14"/>`),
+      search:  svg(`<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>`),
+      download:svg(`<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>`),
+      left:    svg(`<path d="m15 18-6-6 6-6"/>`),
+      right:   svg(`<path d="m9 18 6-6-6-6"/>`),
+      close:   svg(`<path d="M18 6 6 18M6 6l12 12"/>`),
+      undo:    svg(`<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>`)
+    };
+
+    // ================= HOLAT =================
+    const state = {
+      view: "dashboard",
+      month: new Date().toISOString().slice(0, 7),
+      transactions: [
+        { id: 1, type: "expense", amount: 450000,  category: "Oziq-ovqat",   desc: "Bozorlik",   date: "2026-12-03" },
+        { id: 2, type: "expense", amount: 120000,  category: "Transport",    desc: "Taksi",      date: "2026-12-05" },
+        { id: 3, type: "expense", amount: 300000,  category: "Ko'ngilochar", desc: "Kino",       date: "2026-12-10" },
+        { id: 4, type: "expense", amount: 800000,  category: "Uy-joy",       desc: "Ijara",      date: "2026-11-02" },
+        { id: 5, type: "expense", amount: 350000,  category: "Oziq-ovqat",   desc: "Supermarket", date: "2026-11-15" },
+        { id: 6, type: "income",  amount: 500000,  category: "Boshqa",       desc: "Freelance",  date: "2026-11-20" }
+      ],
+      budgets: { "Oziq-ovqat": 1000000, "Transport": 300000, "Ko'ngilochar": 400000, "Uy-joy": 900000 },
+      goals: [
+        { id: 1, name: "Yangi telefon", target: 6000000, saved: 1500000 }
+      ],
+      nextTxId: 100,
+      nextGoalId: 10,
+      editingId: null,
+      filters: { q: "", type: "all", cat: "all" }
+    };
+    let manualTheme = false;
+    let lastHour = new Date().getHours();
+    let toastTimer = null;
+
+    // ================= YORDAMCHI =================
+    const $ = (id) => document.getElementById(id);
+    const fmt = (n) => new Intl.NumberFormat("uz-UZ").format(Math.round(n)) + " so'm";
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const sum = (arr) => arr.reduce((s, t) => s + t.amount, 0);
+    const sumType = (list, type) => sum(list.filter(t => t.type === type));
+    const todayISO = () => new Date().toISOString().slice(0, 10);
+    const monthTxs = (m) => state.transactions.filter(t => t.date.startsWith(m));
+    const sortTx = (a, b) => b.date.localeCompare(a.date) || b.id - a.id;
+
+    function addMonths(key, n) {
+      const [y, m] = key.split("-").map(Number);
+      const d = new Date(y, m - 1 + n, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+    function monthLabel(key) {
+      const [y, m] = key.split("-").map(Number);
+      return `${MONTHS[m - 1]} ${y}`;
+    }
+    function lastSixMonths(key) {
+      return [-5, -4, -3, -2, -1, 0].map(n => addMonths(key, n));
+    }
+    function setIcon(el, name) { el.innerHTML = ICONS[name]; }
+
+    // ================= OYLIK MAOSH (har oy 1-sanasida) =================
+    function addSalaries() {
+      const now = new Date();
+      let [y, m] = SALARY.startMonth.split("-").map(Number);
+      let added = false;
+      while (new Date(y, m - 1, 1) <= now) {
+        const key = `${y}-${String(m).padStart(2, "0")}`;
+        if (!state.transactions.some(t => t.salaryKey === key)) {
+          state.transactions.push({
+            id: state.nextTxId++, type: "income", amount: SALARY.amount,
+            category: "Maosh", desc: SALARY.desc, date: `${key}-01`, salaryKey: key
+          });
+          added = true;
+        }
+        m++;
+        if (m > 12) { m = 1; y++; }
+      }
+      return added;
+    }
+
+    // ================= TEMA (tun/kun) =================
+    const isNightNow = () => { const h = new Date().getHours(); return h >= NIGHT_START || h < NIGHT_END; };
+    function setTheme(dark) {
+      document.documentElement.classList.toggle("dark", dark);
+      setIcon($("themeIcon"), dark ? "moon" : "sun");
+    }
+    function applyAutoTheme() { if (!manualTheme) setTheme(isNightNow()); }
+
+    // ================= TOAST =================
+    function showToast(msg, actionLabel, action) {
+      $("toastMsg").textContent = msg;
+      const btn = $("toastAction");
+      if (actionLabel) {
+        btn.textContent = actionLabel;
+        btn.classList.remove("hidden");
+        btn.onclick = () => { action(); hideToast(); };
+      } else {
+        btn.classList.add("hidden");
+        btn.onclick = null;
+      }
+      $("toast").classList.remove("translate-y-20", "opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(hideToast, 4500);
+    }
+    function hideToast() {
+      $("toast").classList.add("translate-y-20", "opacity-0");
+    }
+
+    // ================= NAVIGATSIYA =================
+    function setView(v) {
+      state.view = v;
+      ["dashboard", "transactions", "budget", "goals"].forEach(name => {
+        $("view-" + name).classList.toggle("hidden", name !== v);
+      });
+      document.querySelectorAll(".tabBtn").forEach(b => {
+        const active = b.dataset.view === v;
+        b.classList.toggle("bg-indigo-600", active);
+        b.classList.toggle("text-white", active);
+        b.classList.toggle("shadow", active);
+        b.classList.toggle("bg-white", !active);
+        b.classList.toggle("dark:bg-slate-800", !active);
+        b.classList.toggle("text-slate-600", !active);
+        b.classList.toggle("dark:text-slate-300", !active);
+      });
+      // Oy navigatsiyasi faqat boshqaruv paneli va byudjetda kerak
+      $("monthNav").classList.toggle("invisible", v === "goals" || v === "transactions");
+      render();
+    }
+
+    // ================= RENDER: BOSHQARUV PANELI =================
+    function renderDashboard() {
+      const m = state.month;
+      const cur = monthTxs(m);
+      const inc = sumType(cur, "income");
+      const exp = sumType(cur, "expense");
+      const allInc = sumType(state.transactions, "income");
+      const allExp = sumType(state.transactions, "expense");
+
+      const cards = [
+        { label: "Oy balansi", value: inc - exp, cls: (inc - exp) >= 0 ? "text-indigo-500" : "text-rose-500", icon: "wallet" },
+        { label: "Oy daromadi", value: inc, cls: "text-emerald-500", icon: "income" },
+        { label: "Oy xarajati", value: exp, cls: "text-rose-500", icon: "expense" },
+        { label: "Umumiy balans", value: allInc - allExp, cls: "text-sky-500", icon: "target" }
+      ];
+      $("dashCards").innerHTML = cards.map(c => `
+        <div class="rounded-2xl bg-white dark:bg-slate-800 p-5 shadow">
+          <div class="flex items-center justify-between">
+            <p class="text-sm text-slate-500 dark:text-slate-400">${c.label}</p>
+            <span class="w-5 h-5 text-slate-400 block">${ICONS[c.icon]}</span>
+          </div>
+          <p class="text-2xl font-bold mt-2 ${c.cls}">${fmt(c.value)}</p>
+        </div>`).join("");
+
+      renderChart();
+
+      // Kategoriya taqsimoti
+      const expenses = cur.filter(t => t.type === "expense");
+      const byCat = {};
+      expenses.forEach(t => byCat[t.category] = (byCat[t.category] || 0) + t.amount);
+      const rows = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      $("catBreakdown").innerHTML = rows.length ? rows.map(([cat, amt]) => {
+        const pct = exp ? Math.round(amt / exp * 100) : 0;
+        return `
+          <div>
+            <div class="flex justify-between text-sm mb-1">
+              <span>${esc(cat)}</span>
+              <span class="text-slate-500 dark:text-slate-400">${fmt(amt)} · ${pct}%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div class="h-full rounded-full ${COLORS[EXPENSE_CATS.indexOf(cat) % COLORS.length]} transition-all duration-700" style="width:${pct}%"></div>
+            </div>
+          </div>`;
+      }).join("") : `<p class="text-slate-400 text-center py-6">Bu oyda xarajat yo'q</p>`;
+
+      // So'nggi yozuvlar
+      const recent = [...state.transactions].sort(sortTx).slice(0, 5);
+      $("recent").innerHTML = recent.length ? recent.map(t => txRow(t, false)).join("") :
+        `<li class="text-slate-400 text-center py-6">Yozuvlar yo'q</li>`;
+    }
+
+    function renderChart() {
+      const months = lastSixMonths(state.month);
+      const data = months.map(m => {
+        const list = monthTxs(m);
+        return { m, inc: sumType(list, "income"), exp: sumType(list, "expense") };
+      });
+      const max = Math.max(1, ...data.flatMap(d => [d.inc, d.exp]));
+      const W = 600, H = 220, base = 180, barW = 26, groupW = W / data.length;
+
+      const bars = data.map((d, i) => {
+        const x = i * groupW + groupW / 2 - barW - 3;
+        const hInc = d.inc / max * 150;
+        const hExp = d.exp / max * 150;
+        const [, mm] = d.m.split("-").map(Number);
+        const isCur = d.m === state.month;
+        return `
+          <g>
+            <rect x="${x}" y="${base - hInc}" width="${barW}" height="${hInc}" rx="5" class="fill-emerald-500"><title>Daromad: ${fmt(d.inc)}</title></rect>
+            <rect x="${x + barW + 6}" y="${base - hExp}" width="${barW}" height="${hExp}" rx="5" class="fill-rose-500"><title>Xarajat: ${fmt(d.exp)}</title></rect>
+            <text x="${x + barW + 3}" y="${H - 8}" text-anchor="middle" font-size="13" class="${isCur ? "font-bold" : ""} fill-slate-500">${MONTHS_SHORT[mm - 1]}</text>
+          </g>`;
+      }).join("");
+
+      const grid = [0, 0.5, 1].map(f => {
+        const y = base - f * 150;
+        return `<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="currentColor" stroke-opacity="0.12" stroke-dasharray="4 4"/>`;
+      }).join("");
+
+      $("chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto text-slate-500 dark:text-slate-400">${grid}${bars}</svg>`;
+    }
+
+    // ================= RENDER: YOZUVLAR =================
+    function txRow(t, withActions = true) {
+      const isIncome = t.type === "income";
+      const actions = withActions ? `
+        <button data-edit="${t.id}" title="Tahrirlash" class="w-7 h-7 p-1.5 rounded-lg text-slate-400 hover:text-indigo-500 hover:bg-indigo-50 dark:hover:bg-indigo-500/10 transition">${ICONS.edit}</button>
+        <button data-del="${t.id}" title="O'chirish" class="w-7 h-7 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition">${ICONS.trash}</button>` : "";
+      const iconCls = isIncome
+        ? "bg-emerald-100 text-emerald-600 dark:bg-emerald-500/20 dark:text-emerald-400"
+        : "bg-rose-100 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400";
+      return `
+        <li class="flex items-center justify-between gap-3 py-3 ${withActions ? "px-3 rounded-xl bg-slate-50 dark:bg-slate-700/50" : ""}">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-10 h-10 shrink-0 rounded-full p-2.5 ${iconCls}">${isIncome ? ICONS.income : ICONS.expense}</span>
+            <div class="min-w-0">
+              <p class="font-medium truncate">${esc(t.desc || t.category)}</p>
+              <p class="text-xs text-slate-500 dark:text-slate-400">${esc(t.category)} · ${t.date}</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="font-semibold ${isIncome ? "text-emerald-500" : "text-rose-500"}">${isIncome ? "+" : "-"}${fmt(t.amount)}</span>
+            ${actions}
+          </div>
+        </li>`;
+    }
+
+    function renderTransactions() {
+      const { q, type, cat } = state.filters;
+      const query = q.trim().toLowerCase();
+      const items = state.transactions
+        .filter(t => type === "all" || t.type === type)
+        .filter(t => cat === "all" || t.category === cat)
+        .filter(t => !query || (t.desc || "").toLowerCase().includes(query) || t.category.toLowerCase().includes(query))
+        .sort(sortTx);
+
+      $("txCount").textContent = `${items.length} ta yozuv · jami: ${fmt(sum(items.filter(t => t.type === "income")) - sum(items.filter(t => t.type === "expense")))}`;
+      $("txList").innerHTML = items.map(t => txRow(t, true)).join("");
+      $("txEmpty").classList.toggle("hidden", items.length > 0);
+    }
+
+    function populateCategorySelects() {
+      const catFilter = $("catFilter");
+      const prev = catFilter.value || "all";
+      catFilter.innerHTML = `<option value="all">Barcha kategoriyalar</option>` +
+        CATEGORIES.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      catFilter.value = prev;
+    }
+
+    function fillFormCategories(type, selected) {
+      const list = type === "income" ? ["Maosh", "Boshqa"] : EXPENSE_CATS;
+      $("category").innerHTML = list.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      if (selected && list.includes(selected)) $("category").value = selected;
+    }
+
+    // ================= RENDER: BYUDJET =================
+    function renderBudget() {
+      const cur = monthTxs(state.month).filter(t => t.type === "expense");
+      $("budgetRows").innerHTML = EXPENSE_CATS.map(cat => {
+        const spent = sum(cur.filter(t => t.category === cat));
+        const limit = state.budgets[cat] || 0;
+        const ratio = limit ? spent / limit : 0;
+        const pct = Math.min(100, Math.round(ratio * 100));
+        const barCls = ratio > 1 ? "bg-rose-500" : ratio >= 0.8 ? "bg-amber-500" : "bg-emerald-500";
+        const status = !limit ? "Limit belgilanmagan"
+          : ratio > 1 ? `Limitdan ${fmt(spent - limit)} oshdi!`
+          : ratio >= 0.8 ? "Limitga yaqin"
+          : `Qoldi: ${fmt(limit - spent)}`;
+        return `
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+              <span class="font-medium">${esc(cat)}</span>
+              <div class="flex items-center gap-2 text-sm">
+                <span class="text-slate-500 dark:text-slate-400">${fmt(spent)} /</span>
+                <input type="number" min="0" step="10000" data-budget="${esc(cat)}" value="${limit || ""}" placeholder="Limit"
+                  class="w-36 rounded-lg border border-slate-300 dark:border-slate-600 bg-transparent px-2 py-1 text-right focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              </div>
+            </div>
+            <div class="h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
+              <div class="h-full rounded-full ${barCls} transition-all duration-700" style="width:${pct}%"></div>
+            </div>
+            <p class="text-xs mt-1 ${ratio > 1 ? "text-rose-500" : ratio >= 0.8 ? "text-amber-500" : "text-slate-500 dark:text-slate-400"}">${status}</p>
+          </div>`;
+      }).join("");
+    }
+
+    // ================= RENDER: MAQSADLAR =================
+    function renderGoals() {
+      const goals = state.goals;
+      $("goalEmpty").classList.toggle("hidden", goals.length > 0);
+      $("goalList").innerHTML = goals.map(g => {
+        const pct = Math.min(100, Math.round(g.saved / g.target * 100));
+        const done = g.saved >= g.target;
+        return `
+          <div class="rounded-2xl bg-white dark:bg-slate-800 p-5 shadow">
+            <div class="flex items-start justify-between mb-3">
+              <div>
+                <h3 class="font-semibold">${esc(g.name)}</h3>
+                <p class="text-sm text-slate-500 dark:text-slate-400">${fmt(g.saved)} / ${fmt(g.target)}</p>
+              </div>
+              <button data-goal-del="${g.id}" title="O'chirish" class="w-7 h-7 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition">${ICONS.trash}</button>
+            </div>
+            <div class="h-3 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden mb-2">
+              <div class="h-full rounded-full ${done ? "bg-emerald-500" : "bg-indigo-500"} transition-all duration-700" style="width:${pct}%"></div>
+            </div>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mb-4">${done ? "🎉 Maqsadga erishildi!" : `${pct}% bajarildi`}</p>
+            <div class="flex gap-2">
+              <input type="number" min="1" data-goal-amt="${g.id}" placeholder="Summa"
+                class="flex-1 rounded-xl border border-slate-300 dark:border-slate-600 bg-transparent px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <button data-goal-add="${g.id}" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold">Qo'shish</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // ================= RENDER (umumiy) =================
+    function render() {
+      $("monthLabel").textContent = monthLabel(state.month);
+      if (state.view === "dashboard") renderDashboard();
+      if (state.view === "transactions") renderTransactions();
+      if (state.view === "budget") renderBudget();
+      if (state.view === "goals") renderGoals();
+    }
+
+    // ================= MODAL =================
+    function openModal(tx = null) {
+      state.editingId = tx ? tx.id : null;
+      $("modalTitle").textContent = tx ? "Yozuvni tahrirlash" : "Yangi yozuv";
+      const type = tx ? tx.type : "expense";
+      document.querySelector(`input[name="type"][value="${type}"]`).checked = true;
+      fillFormCategories(type, tx ? tx.category : null);
+      $("amount").value = tx ? tx.amount : "";
+      $("desc").value = tx ? tx.desc : "";
+      $("date").value = tx ? tx.date : todayISO();
+      $("formError").classList.add("hidden");
+      $("modal").classList.remove("hidden");
+      $("modal").classList.add("flex");
+      setTimeout(() => $("amount").focus(), 50);
+    }
+    function closeModal() {
+      $("modal").classList.add("hidden");
+      $("modal").classList.remove("flex");
+      state.editingId = null;
+    }
+
+    // ================= CSV EKSPORT =================
+    function exportCSV() {
+      const header = ["Sana", "Tur", "Kategoriya", "Izoh", "Summa"];
+      const q = (s) => `"${String(s).replace(/"/g, '""')}"`;
+      const rows = [...state.transactions].sort(sortTx).map(t =>
+        [t.date, t.type === "income" ? "Daromad" : "Xarajat", t.category, t.desc, t.amount].map(q).join(","));
+      const csv = "\uFEFF" + [header.join(","), ...rows].join("\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `xarajatlar-${todayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("CSV fayl yuklab olindi");
+    }
+
+    // ================= HODISALAR =================
+    $("logoIcon").innerHTML = ICONS.wallet;
+    $("prevMonth").addEventListener("click", () => { state.month = addMonths(state.month, -1); render(); });
+    $("nextMonth").addEventListener("click", () => { state.month = addMonths(state.month, 1); render(); });
+
+    document.querySelectorAll(".tabBtn").forEach(b => b.addEventListener("click", () => setView(b.dataset.view)));
+    document.querySelectorAll("[data-goto]").forEach(b => b.addEventListener("click", () => setView(b.dataset.goto)));
+
+    $("themeBtn").addEventListener("click", () => {
+      manualTheme = true;
+      setTheme(!document.documentElement.classList.contains("dark"));
+    });
+
+    // Yozuvlar: qidiruv va filtrlar
+    $("search").addEventListener("input", (e) => { state.filters.q = e.target.value; renderTransactions(); });
+    $("typeFilter").addEventListener("change", (e) => { state.filters.type = e.target.value; renderTransactions(); });
+    $("catFilter").addEventListener("change", (e) => { state.filters.cat = e.target.value; renderTransactions(); });
+    $("exportBtn").addEventListener("click", exportCSV);
+    $("addBtn").addEventListener("click", () => openModal());
+
+    // Yozuvlar ro'yxati: tahrirlash / o'chirish (delegatsiya)
+    function handleTxClick(e) {
+      const edit = e.target.closest("[data-edit]");
+      const del = e.target.closest("[data-del]");
+      if (edit) {
+        const tx = state.transactions.find(t => t.id === Number(edit.dataset.edit));
+        if (tx) openModal(tx);
+      } else if (del) {
+        const id = Number(del.dataset.del);
+        const removed = state.transactions.find(t => t.id === id);
+        if (!removed) return;
+        state.transactions = state.transactions.filter(t => t.id !== id);
+        render();
+        showToast("Yozuv o'chirildi", "Qaytarish", () => {
+          state.transactions.push(removed);
+          render();
+        });
+      }
+    }
+    $("txList").addEventListener("click", handleTxClick);
+    $("recent").addEventListener("click", handleTxClick);
+
+    // Modal
+    $("modalClose").addEventListener("click", closeModal);
+    $("modalCancel").addEventListener("click", closeModal);
+    $("modal").addEventListener("click", (e) => { if (e.target.id === "modal") closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+    document.querySelectorAll('input[name="type"]').forEach(r =>
+      r.addEventListener("change", () => fillFormCategories(r.value, $("category").value)));
+
+    $("txForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const amount = Number($("amount").value);
+      if (!amount || amount <= 0 || !$("date").value) {
+        $("formError").textContent = "Summa musbat son va sana bo'lishi kerak.";
+        $("formError").classList.remove("hidden");
+        return;
+      }
+      const data = {
+        type: document.querySelector('input[name="type"]:checked').value,
+        amount,
+        category: $("category").value,
+        desc: $("desc").value.trim(),
+        date: $("date").value
+      };
+      if (state.editingId !== null) {
+        const tx = state.transactions.find(t => t.id === state.editingId);
+        if (tx) Object.assign(tx, data);
+        showToast("Yozuv yangilandi");
+      } else {
+        state.transactions.push({ id: state.nextTxId++, ...data });
+        showToast("Yozuv qo'shildi");
+      }
+      closeModal();
+      render();
+    });
+
+    // Byudjet: limitni o'zgartirish
+    $("budgetRows").addEventListener("change", (e) => {
+      const cat = e.target.dataset.budget;
+      if (!cat) return;
+      const v = Number(e.target.value);
+      if (v > 0) state.budgets[cat] = v;
+      else delete state.budgets[cat];
+      renderBudget();
+    });
+
+    // Maqsadlar
+    $("goalForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("goalName").value.trim();
+      const target = Number($("goalTarget").value);
+      if (!name || !target || target <= 0) {
+        $("goalError").classList.remove("hidden");
+        return;
+      }
+      $("goalError").classList.add("hidden");
+      state.goals.push({ id: state.nextGoalId++, name, target, saved: 0 });
+      e.target.reset();
+      renderGoals();
+    });
+
+    $("goalList").addEventListener("click", (e) => {
+      const add = e.target.closest("[data-goal-add]");
+      const del = e.target.closest("[data-goal-del]");
+      if (add) {
+        const id = Number(add.dataset.goalAdd);
+        const input = document.querySelector(`[data-goal-amt="${id}"]`);
+        const amt = Number(input.value);
+        const goal = state.goals.find(g => g.id === id);
+        if (goal && amt > 0) {
+          goal.saved += amt;
+          renderGoals();
+        }
+      } else if (del) {
+        state.goals = state.goals.filter(g => g.id !== Number(del.dataset.goalDel));
+        renderGoals();
+      }
+    });
+
+    // ================= ISHGA TUSHIRISH =================
+    function init() {
+      document.querySelectorAll("[data-icon]").forEach(el => setIcon(el, el.dataset.icon));
+      populateCategorySelects();
+      fillFormCategories("expense");
+      $("date").value = todayISO();
+      addSalaries();
+      applyAutoTheme();
+      setView("dashboard");
+
+      // Har daqiqada: yangi oy/maosh, tema (soat o'zgarganda qo'lda rejim bekor bo'ladi)
+      setInterval(() => {
+        if (addSalaries()) render();
+        const h = new Date().getHours();
+        if (h !== lastHour) {
+          lastHour = h;
+          manualTheme = false;
+        }
+        applyAutoTheme();
+      }, 60 * 1000);
+    }
+
+    init();
+  </script>
+</body>
+</html>
